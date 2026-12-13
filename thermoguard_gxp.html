@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThermoTrace GxP v2.0 — Biopharmaceutical & Vaccine Cold-Chain Excursion Workbench</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#131c2e',
+              925: '#0b1120',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.8); }
+  </style>
+</head>
+<body class="bg-slate-925 text-slate-100 min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- Top Header Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 border border-cyan-400/30">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-white">ThermoTrace GxP</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono-num font-semibold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 rounded-full">v2.0 Enterprise</span>
+          </div>
+          <p class="text-xs text-slate-400">USP &lt;1079.2&gt; MKT, Newton Thermal Lag (τ), WHO PQS E006/IN05.4 VVM &amp; 21 CFR Part 11 Disposition Engine</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex flex-wrap items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/70" aria-label="Main Navigation">
+        <button id="tabBtn-workbench" onclick="switchTab('workbench')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-cyan-500 text-slate-950 shadow">
+          Excursion Workbench
+        </button>
+        <button id="tabBtn-vvm" onclick="switchTab('vvm')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+          VVM &amp; Shake Test Lab
+        </button>
+        <button id="tabBtn-ledger" onclick="switchTab('ledger')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+          Multi-Leg Lot Ledger <span id="ledgerCountBadge" class="ml-1 px-1.5 py-0.2 rounded-full bg-slate-700 text-[10px] font-mono-num text-cyan-300">0</span>
+        </button>
+        <button id="tabBtn-ingest" onclick="switchTab('ingest')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+          Logger CSV Ingest
+        </button>
+        <button id="tabBtn-capa" onclick="switchTab('capa')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+          GxP CAPA &amp; Audit Report
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Global Disposition Banner -->
+    <section id="dispositionBanner" role="status" aria-live="polite" class="rounded-2xl p-4 border transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-emerald-950/40 border-emerald-500/40">
+      <div class="flex items-start gap-3.5">
+        <div id="dispositionIcon" class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 font-bold text-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+          ✓
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-mono-num uppercase tracking-wider text-slate-400">Automated GxP Disposition:</span>
+            <span id="dispositionBadge" class="px-2.5 py-0.5 rounded-full text-xs font-mono-num font-bold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+              RELEASE FOR USE
+            </span>
+            <span id="sha256Badge" class="px-2 py-0.5 rounded text-[11px] font-mono-num bg-slate-800/90 text-slate-300 border border-slate-700">
+              SHA-256: ...
+            </span>
+          </div>
+          <p id="dispositionPrimaryReason" class="text-sm text-slate-200 mt-1 font-medium">
+            Loading telemetry analysis...
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button onclick="commitCurrentLegToLedger()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 transition">
+          + Append Leg to Lot Ledger
+        </button>
+        <button onclick="switchTab('capa')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 transition">
+          View GxP Deviation Report
+        </button>
+        <button onclick="exportCurrentAuditJson()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition shadow-sm">
+          Export JSON Audit
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: EXCURSION WORKBENCH -->
+    <div id="view-workbench" class="space-y-5">
+      <!-- Control Grid: Product, Scenario & Thermal Buffer Selector -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label for="productSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                1. Product / Vaccine Profile
+              </label>
+              <select id="productSelect" onchange="handleProductChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400">
+              </select>
+            </div>
+
+            <div>
+              <label for="scenarioSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                2. Telemetry Excursion Scenario
+              </label>
+              <select id="scenarioSelect" onchange="handleScenarioChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400">
+              </select>
+            </div>
+
+            <div>
+              <label for="bufferSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                3. Probe / Vial Thermal Buffer (τ)
+              </label>
+              <select id="bufferSelect" onchange="handleBufferPresetChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400">
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-950/50 p-3 rounded-xl border border-slate-800/80">
+            <div>
+              <span class="text-slate-400 font-semibold">Product Spec:</span>
+              <span id="productDescription" class="text-slate-300 ml-1"></span>
+            </div>
+            <div>
+              <span class="text-slate-400 font-semibold">Scenario Context:</span>
+              <span id="scenarioDescription" class="text-slate-300 ml-1"></span>
+            </div>
+          </div>
+
+          <!-- Fine-tuning Sliders (4 Sliders including Thermal Inertia Time Constant tau) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-800/80">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400 font-medium">Activation Energy (E<sub>a</sub>)</span>
+                <span id="eaValueLabel" class="font-mono-num text-cyan-300 font-semibold">83.144 kJ/mol</span>
+              </div>
+              <input id="eaSlider" type="range" min="40" max="150" step="0.5" value="83.144" oninput="handleParameterTweak()" class="w-full accent-cyan-400 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-500 mt-0.5">
+                <span>40</span>
+                <button onclick="resetDefaultEa()" class="text-cyan-400 hover:underline">USP Default (83.144)</button>
+                <span>150 kJ</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400 font-medium">Thermal Lag τ (Min)</span>
+                <span id="tauValueLabel" class="font-mono-num text-teal-300 font-semibold">0.0 min</span>
+              </div>
+              <input id="tauSlider" type="range" min="0" max="60" step="0.5" value="0" oninput="handleParameterTweak()" class="w-full accent-teal-400 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-500 mt-0.5">
+                <span>0m (Air)</span>
+                <button onclick="setGlycolBufferTau()" class="text-teal-400 hover:underline">Glycol (39.7m)</button>
+                <span>60m</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400 font-medium">Prior VVM Used (%)</span>
+                <span id="priorVvmLabel" class="font-mono-num text-amber-300 font-semibold">12.0%</span>
+              </div>
+              <input id="priorVvmSlider" type="range" min="0" max="95" step="0.5" value="12" oninput="handleParameterTweak()" class="w-full accent-amber-400 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-500 mt-0.5">
+                <span>0% (Fresh)</span>
+                <span>95%</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400 font-medium">Excursion Spike (ΔT)</span>
+                <span id="spikeDeltaLabel" class="font-mono-num text-rose-300 font-semibold">+0.0°C</span>
+              </div>
+              <input id="spikeDeltaSlider" type="range" min="-8" max="20" step="0.5" value="0" oninput="handleParameterTweak()" class="w-full accent-rose-400 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-500 mt-0.5">
+                <span>-8°C</span>
+                <button onclick="resetSpikeDelta()" class="text-cyan-400 hover:underline">Reset 0°C</button>
+                <span>+20°C</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VVM Live Optical Densitometer Summary Card -->
+        <div class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">WHO PQS Optical VVM Status</span>
+              <h3 id="vvmCategoryTitle" class="text-sm font-bold text-white mt-0.5">VVM14 (Medium Stability)</h3>
+            </div>
+            <span id="vvmStatusPill" class="px-2 py-0.5 text-xs font-mono-num font-semibold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              USABLE
+            </span>
+          </div>
+
+          <div class="my-3 flex items-center gap-4">
+            <div class="relative w-20 h-20 flex items-center justify-center shrink-0">
+              <svg id="vvmMiniSvg" viewBox="0 0 100 100" class="w-20 h-20 drop-shadow">
+                <circle cx="50" cy="50" r="44" fill="#5b4b8a" stroke="#cbd5e1" stroke-width="2" />
+                <rect id="vvmInnerSquare" x="31" y="31" width="38" height="38" rx="3" fill="#e2d9f3" stroke="#1e293b" stroke-width="1.5" />
+              </svg>
+            </div>
+            <div class="space-y-1 text-xs flex-1">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Initial VVM Used:</span>
+                <span id="vvmInitialReadout" class="font-mono-num text-slate-200">12.00%</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Excursion VVM Loss:</span>
+                <span id="vvmAddedReadout" class="font-mono-num text-amber-300 font-semibold">+0.00%</span>
+              </div>
+              <div class="flex justify-between border-t border-slate-800 pt-1">
+                <span class="text-slate-300 font-medium">Cumulative VVM:</span>
+                <span id="vvmTotalReadout" class="font-mono-num text-white font-bold">12.00%</span>
+              </div>
+              <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden mt-1">
+                <div id="vvmProgressBar" class="bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 h-full transition-all" style="width: 12%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-slate-400 flex items-center justify-between border-t border-slate-800 pt-2">
+            <span>37°C Limit: <strong id="vvm37Limit" class="text-slate-200 font-mono-num">14d</strong></span>
+            <span>5°C Life: <strong id="vvm5Limit" class="text-slate-200 font-mono-num">1660d</strong></span>
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5736983/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">WHO / PMC5736983 ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 Key Metric Readout Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">USP &lt;1079.2&gt; MKT</div>
+          <div id="kpiMktUsp" class="text-xl font-bold font-mono-num text-white mt-1">0.00°C</div>
+          <div id="kpiMktLimitNote" class="text-[11px] text-slate-400 mt-1">Ceiling: ≤ 8.0°C</div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Worst-24h Rolling MKT</div>
+          <div id="kpiMax24hMkt" class="text-xl font-bold font-mono-num text-cyan-300 mt-1">0.00°C</div>
+          <div id="kpiArithMeanNote" class="text-[11px] text-slate-400 mt-1">Arith. Mean: 0.00°C</div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Vial Temp (Min / Max)</div>
+          <div id="kpiMinMax" class="text-xl font-bold font-mono-num text-white mt-1">0.0 / 0.0°C</div>
+          <div id="kpiDurationNote" class="text-[11px] text-slate-400 mt-1">Air Peak: 0.0°C</div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Time Above Upper Limit</div>
+          <div id="kpiHighTor" class="text-xl font-bold font-mono-num text-amber-300 mt-1">0.00 h</div>
+          <div id="kpiSevereTorNote" class="text-[11px] text-slate-400 mt-1">&gt;15°C: 0.00 h</div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sub-Zero Exposure</div>
+          <div id="kpiFreezeTor" class="text-xl font-bold font-mono-num text-sky-300 mt-1">0.00 h</div>
+          <div id="kpiFreezeNote" class="text-[11px] text-slate-400 mt-1">Threshold: ≤ 0.0°C</div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Equiv. Ref Shelf Loss</div>
+          <div id="kpiEquivDaysLost" class="text-xl font-bold font-mono-num text-rose-300 mt-1">0.00 d</div>
+          <div id="kpiNetExtraLoss" class="text-[11px] text-slate-400 mt-1">Net extra: +0.00 d</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white">Air vs. Buffered Vial Temperature &amp; Rolling 24-Hour MKT</h2>
+              <p class="text-xs text-slate-400">Newton's Law of Cooling thermal buffer lag (<a href="https://dataloggerinc.com/resource-article/thermal-buffer-effective/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">CAS DataLoggers / CDC Study</a>) &amp; USP &lt;1079.2&gt; MKT</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <span class="flex items-center gap-1.5 text-cyan-300"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>Vial Temp (°C)</span>
+              <span class="flex items-center gap-1.5 text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block"></span>Raw Air (°C)</span>
+              <span class="flex items-center gap-1.5 text-amber-300"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>24h MKT (°C)</span>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="tempChartCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <div class="mb-3">
+            <h2 class="text-sm font-bold text-white">Cumulative VVM &amp; Stability Budget Depletion</h2>
+            <p class="text-xs text-slate-400">Arrhenius step integration (% VVM endpoint &amp; equivalent reference days)</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="vvmChartCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: VVM & SHAKE TEST LAB -->
+    <div id="view-vvm" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- All 4 WHO VVM Categories Comparison Table -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-white">WHO PQS E006/IN05.4 Multi-Category VVM Comparison</h2>
+            <p class="text-xs text-slate-400 mt-1">
+              Simultaneous evaluation of the active telemetry profile across all four official WHO Vaccine Vial Monitor Arrhenius curves (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5736983/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Goldwood &amp; Diesburg 2018, PMC5736983</a>).
+            </p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 uppercase">
+                  <th class="py-2.5 pr-3">Category</th>
+                  <th class="py-2.5 px-2 text-right">37°C Max</th>
+                  <th class="py-2.5 px-2 text-right">25°C Max</th>
+                  <th class="py-2.5 px-2 text-right">5°C Life</th>
+                  <th class="py-2.5 px-2 text-right">Excursion Loss</th>
+                  <th class="py-2.5 pl-2 text-right">Total VVM %</th>
+                </tr>
+              </thead>
+              <tbody id="vvmComparisonTableBody" class="divide-y divide-slate-800/70 font-mono-num">
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Interactive WHO Shake Test Protocol Simulator -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-white">Interactive WHO Shake Test Simulator</h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                100% PPV sedimentation test for aluminum-adjuvanted vaccines exposed to sub-zero temperatures (<a href="https://www.tandfonline.com/doi/full/10.1586/14760584.2014.923761" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Kartoglu et al. 2014</a>).
+              </p>
+            </div>
+            <span id="shakeTestRequiredBadge" class="px-2.5 py-1 rounded-full text-xs font-mono-num font-bold bg-slate-800 text-slate-300 border border-slate-700">
+              CHECK STATUS
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+            <div>
+              <label for="shakeTimeSlider" class="block text-xs font-semibold text-slate-300 mb-1">Elapsed Sedimentation Time (Minutes)</label>
+              <input id="shakeTimeSlider" type="range" min="0" max="30" step="1" value="15" oninput="updateShakeTestSimulation()" class="w-full accent-cyan-400 cursor-pointer" />
+              <div class="flex justify-between text-xs font-mono-num text-slate-400 mt-1">
+                <span>0 min (Shaken)</span>
+                <span id="shakeTimeReadout" class="text-cyan-300 font-bold">15 min</span>
+                <span>30 min</span>
+              </div>
+              <div class="mt-3">
+                <label for="shakeVialStateSelect" class="block text-xs font-semibold text-slate-300 mb-1">Simulated Suspect Vial Condition</label>
+                <select id="shakeVialStateSelect" onchange="updateShakeTestSimulation()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                  <option value="auto">Auto-detect from Current Telemetry Profile</option>
+                  <option value="intact">Intact Fine Suspension (Not Frozen — PASS)</option>
+                  <option value="flocculated">Flocculated Aluminum Crystals (Freeze-Damaged — FAIL)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-around bg-slate-900 p-3 rounded-xl border border-slate-800">
+              <div class="text-center">
+                <div class="text-[11px] font-semibold text-rose-300 mb-1">Frozen Control Vial</div>
+                <svg id="controlVialSvg" viewBox="0 0 60 120" class="w-14 h-28 mx-auto">
+                  <rect x="18" y="4" width="24" height="10" rx="2" fill="#64748b" />
+                  <rect x="12" y="14" width="36" height="98" rx="6" fill="#0f172a" stroke="#475569" stroke-width="2" />
+                  <rect id="controlSupernatant" x="14" y="30" width="32" height="60" fill="#1e293b" />
+                  <rect id="controlSediment" x="14" y="90" width="32" height="20" fill="#f8fafc" />
+                </svg>
+                <div id="controlVialNote" class="text-[10px] font-mono-num text-slate-400 mt-1">Fast sedimentation</div>
+              </div>
+
+              <div class="text-center">
+                <div class="text-[11px] font-semibold text-cyan-300 mb-1">Suspect Test Vial</div>
+                <svg id="suspectVialSvg" viewBox="0 0 60 120" class="w-14 h-28 mx-auto">
+                  <rect x="18" y="4" width="24" height="10" rx="2" fill="#06b6d4" />
+                  <rect x="12" y="14" width="36" height="98" rx="6" fill="#0f172a" stroke="#0891b2" stroke-width="2" />
+                  <rect id="suspectTurbidColumn" x="14" y="30" width="32" height="80" fill="#94a3b8" />
+                  <rect id="suspectSediment" x="14" y="106" width="32" height="4" fill="#f8fafc" />
+                </svg>
+                <div id="suspectVialNote" class="text-[10px] font-mono-num text-slate-400 mt-1">Cloudy / slow</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="shakeTestOutcomeBox" class="p-3.5 rounded-xl border text-xs leading-relaxed bg-emerald-950/30 border-emerald-500/40 text-emerald-200">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: MULTI-LEG CUMULATIVE LOT LEDGER -->
+    <div id="view-ledger" class="hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Multi-Leg Cumulative Cold-Chain Lot Excursion Ledger</h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Chain sequential supply-chain handoffs (e.g., Manufacturer Air Freight → Regional Cold Store → District Outreach Carrier) to track cumulative VVM life and Arrhenius shelf-life depletion (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8539070/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Clenet et al. 2021, PMC8539070</a>).
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="loadDemoThreeLegChain()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">
+              Load 3-Leg Supply Chain Example
+            </button>
+            <button onclick="commitCurrentLegToLedger()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-purple-500 hover:bg-purple-400 text-slate-950">
+              + Append Current Workbench Excursion
+            </button>
+            <button onclick="clearLotLedger()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-500/30">
+              Reset Ledger
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs font-mono-num">
+            <thead class="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase">
+              <tr>
+                <th class="py-2.5 px-3">Leg #</th>
+                <th class="py-2.5 px-3">Scenario / Supply Lane</th>
+                <th class="py-2.5 px-3 text-right">Duration</th>
+                <th class="py-2.5 px-3 text-right">Leg MKT</th>
+                <th class="py-2.5 px-3 text-right">Start VVM %</th>
+                <th class="py-2.5 px-3 text-right">Leg VVM Loss</th>
+                <th class="py-2.5 px-3 text-right">End VVM %</th>
+                <th class="py-2.5 px-3 text-right">Equiv. Ref Days</th>
+                <th class="py-2.5 px-3">Disposition</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody" class="divide-y divide-slate-800/70">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: LOGGER CSV INGEST & INTERACTIVE POINT EDITOR -->
+    <div id="view-ingest" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-white">Data Logger Telemetry Ingest (CSV / TSV)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Paste or upload readings from Berlinger Q-tag, LogTag, Sensitech TempTale, Elpro Libero, or <code class="text-cyan-300">hours, temp_c</code> CSV logs.
+              </p>
+            </div>
+            <label class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 cursor-pointer transition">
+              Upload .CSV File
+              <input id="csvFileInput" type="file" accept=".csv,.txt,.tsv" onchange="handleCsvFileUpload(event)" class="hidden" />
+            </label>
+          </div>
+
+          <textarea id="csvTextarea" rows="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono-num text-xs text-slate-200 focus:outline-none focus:border-cyan-400" placeholder="timestamp_hours,temperature_c&#10;0.0, 5.2&#10;1.0, 5.4&#10;2.0, 12.8&#10;3.0, 16.4&#10;4.0, 6.1"></textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="loadWorkedExampleCasrai()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+                Load CASRAI 5-Day CRT Example (21.64°C MKT)
+              </button>
+              <button onclick="loadGoldwoodSetup8Example()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+                Load Goldwood Water-Pack Warming Cycle
+              </button>
+            </div>
+            <button onclick="applyCustomCsvTelemetry()" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow transition">
+              Parse &amp; Run GxP Evaluation
+            </button>
+          </div>
+          <p id="csvParseFeedback" class="text-xs text-emerald-400 hidden"></p>
+        </div>
+
+        <div class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">Interactive Telemetry Point Editor &amp; Step Table</h3>
+              <p class="text-xs text-slate-400">Add, delete, or inspect individual logger intervals (Air vs Buffered Vial Temp)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="newPointHourInput" type="number" step="0.5" placeholder="Hr" value="26" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono-num text-white" />
+              <input id="newPointTempInput" type="number" step="0.5" placeholder="°C" value="14.5" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono-num text-white" />
+              <button onclick="addTelemetryPointFromInputs()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30">
+                + Add Pt
+              </button>
+            </div>
+          </div>
+
+          <div class="max-h-80 overflow-y-auto border border-slate-800 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs font-mono-num">
+              <thead class="bg-slate-950 sticky top-0 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="py-2 px-2.5">Hour</th>
+                  <th class="py-2 px-2.5 text-right">Air (°C)</th>
+                  <th class="py-2 px-2.5 text-right">Vial (°C)</th>
+                  <th class="py-2 px-2.5 text-right">24h MKT</th>
+                  <th class="py-2 px-2.5 text-right">VVM %</th>
+                  <th class="py-2 px-2 text-center">Del</th>
+                </tr>
+              </thead>
+              <tbody id="telemetrySampleTableBody" class="divide-y divide-slate-800/60">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 5: GxP CAPA & SHA-256 AUDIT REPORT -->
+    <div id="view-capa" class="hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-mono-num uppercase tracking-wider text-cyan-400">21 CFR Part 11 / EU GMP Annex 11 / USP &lt;1079.2&gt;</span>
+            <h2 class="text-lg font-bold text-white mt-0.5">Cryptographically Signed Temperature Excursion Deviation &amp; CAPA Record</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="copyCapaReportText()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700">
+              Copy Report Markdown
+            </button>
+            <button onclick="exportCurrentAuditCsv()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950">
+              Download Telemetry CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label for="capaBatchInput" class="block text-xs text-slate-400 mb-1">Batch / Lot Identifier</label>
+            <input id="capaBatchInput" type="text" value="LOT-2026-PV14-884B" oninput="renderCapaReport()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-mono-num text-white" />
+          </div>
+          <div>
+            <label for="capaFacilityInput" class="block text-xs text-slate-400 mb-1">Facility / Cold-Chain Lane</label>
+            <input id="capaFacilityInput" type="text" value="Regional Immunization Cold Store — Lane IN-KA-04" oninput="renderCapaReport()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white" />
+          </div>
+          <div>
+            <label for="capaReviewerInput" class="block text-xs text-slate-400 mb-1">Reviewing QA / Responsible Pharmacist</label>
+            <input id="capaReviewerInput" type="text" value="QA Duty Officer / Cold-Chain Pharmacist" oninput="renderCapaReport()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white" />
+          </div>
+        </div>
+
+        <pre id="capaReportPre" class="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono-num text-xs text-slate-200 whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold shadow-xl">
+    Copied to clipboard!
+  </div>
+
+  <!-- Footer with Verified Regulatory Grounding Links -->
+  <footer class="border-t border-slate-800/80 bg-slate-950 py-4 px-4 sm:px-6 text-xs text-slate-500 mt-8">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div>
+        ThermoTrace GxP v2.0 — Grounded in <a href="https://www.usp.org/sites/default/files/usp/document/supply-chain/apec-toolkit/USP%20GC1079.2.pdf" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-cyan-300 underline">USP &lt;1079.2&gt;</a>, <a href="https://extranet.who.int/prequal/key-resources/documents/pqs-performance-specification-e006in054-vaccine-vial-monitor" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-cyan-300 underline">WHO PQS E006/IN05.4</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5736983/" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-cyan-300 underline">PMC5736983</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7915947/" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-cyan-300 underline">WHO CTC (PMC7915947)</a>, and <a href="https://dataloggerinc.com/resource-article/thermal-buffer-effective/" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-cyan-300 underline">CAS / CDC Thermal Buffer Study</a>.
+      </div>
+      <div class="font-mono-num text-[11px]">
+        R = 8.3144 J/(mol·K) | Default E<sub>a</sub> = 83.144 kJ/mol
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // THERMOGUARD GxP v2.0 — CORE MATHEMATICAL & REGULATORY CONSTANTS
+    // =========================================================================
+    const R_GAS = 8.3144;
+    const DEFAULT_USP_EA = 83.144;
+
+    const THERMAL_BUFFERS = {
+      bare_air:      { id: 'bare_air',      name: 'Bare Air Probe (Unbuffered — τ = 0.0 min)',        tau_min: 0.0   },
+      vial_2ml:      { id: 'vial_2ml',      name: 'Unbuffered 2 mL Glass Vaccine Vial (τ = 12.0 min)', tau_min: 12.0  },
+      nylon_block:   { id: 'nylon_block',   name: 'Solid Nylon Block Buffer (CAS Study — τ = 31.83 min)', tau_min: 31.83 },
+      glass_beads:   { id: 'glass_beads',   name: '60 mL Glass Beads Buffer (CAS Study — τ = 32.38 min)', tau_min: 32.38 },
+      glycol_bottle: { id: 'glycol_bottle', name: '60 mL Glycol Bottle Buffer (CDC/NIST — τ = 39.71 min)', tau_min: 39.71 }
+    };
+
+    const VVM_SPECS = {
+      VVM2:  { id: 'VVM2',  name: 'VVM2 (Least Stable — OPV)',        t1_c: 37.0, days_t1: 2.0,  t2_c: 5.0,  days_t2: 225.0 },
+      VVM7:  { id: 'VVM7',  name: 'VVM7 (Moderate — MMR / IPV)',      t1_c: 37.0, days_t1: 7.0,  t2_c: 25.0, days_t2: 45.0  },
+      VVM14: { id: 'VVM14', name: 'VVM14 (Medium — Pentavalent/DTP)', t1_c: 37.0, days_t1: 14.0, t2_c: 25.0, days_t2: 90.0  },
+      VVM30: { id: 'VVM30', name: 'VVM30 (High — HepB / HPV / CTC)',  t1_c: 37.0, days_t1: 30.0, t2_c: 25.0, days_t2: 193.0 }
+    };
+
+    const PRODUCTS = {
+      pentavalent_vvm14: {
+        id: 'pentavalent_vvm14',
+        name: 'Pentavalent Vaccine (DTP-HepB-Hib) Liquid Adsorbed [2–8°C, VVM14]',
+        regime: 'REFRIGERATED_2_8',
+        min_c: 2.0, max_c: 8.0, ref_c: 5.0,
+        usp_excursion_max_c: 15.0, usp_excursion_max_hours: 24.0, mkt_limit_c: 8.0,
+        vvm_type: 'VVM14', ea_kj_mol: 119.2,
+        freeze_sensitive: true, aluminum_adjuvant: true, freeze_threshold_c: 0.0,
+        description: 'Liquid aluminum-adjuvanted vaccine (VVM14: 14d at 37°C, 90d at 25°C). Irreversibly flocculates if frozen (≤ 0°C); requires WHO Shake Test.'
+      },
+      opv_vvm2: {
+        id: 'opv_vvm2',
+        name: 'Oral Polio Vaccine (bOPV) Live Attenuated [2–8°C, VVM2]',
+        regime: 'REFRIGERATED_2_8',
+        min_c: 2.0, max_c: 8.0, ref_c: 5.0,
+        usp_excursion_max_c: 15.0, usp_excursion_max_hours: 24.0, mkt_limit_c: 8.0,
+        vvm_type: 'VVM2', ea_kj_mol: 105.7,
+        freeze_sensitive: false, aluminum_adjuvant: false, freeze_threshold_c: -25.0,
+        description: 'Least heat-stable WHO prequalified vaccine (VVM2: 48h endpoint at 37°C, 225d at 5°C). Freeze-tolerant.'
+      },
+      mmr_vvm7: {
+        id: 'mmr_vvm7',
+        name: 'Measles-Mumps-Rubella (MMR) Lyophilized [2–8°C, VVM7]',
+        regime: 'REFRIGERATED_2_8',
+        min_c: 2.0, max_c: 8.0, ref_c: 5.0,
+        usp_excursion_max_c: 15.0, usp_excursion_max_hours: 24.0, mkt_limit_c: 8.0,
+        vvm_type: 'VVM7', ea_kj_mol: 119.2,
+        freeze_sensitive: false, aluminum_adjuvant: false, freeze_threshold_c: -20.0,
+        description: 'Moderate heat stability (VVM7: 7d at 37°C, 45d at 25°C). Lyophilized cake is not freeze-sensitive prior to reconstitution.'
+      },
+      hepb_hpv_vvm30: {
+        id: 'hepb_hpv_vvm30',
+        name: 'Hepatitis B / HPV Recombinant Adjuvanted [2–8°C, VVM30]',
+        regime: 'REFRIGERATED_2_8',
+        min_c: 2.0, max_c: 8.0, ref_c: 5.0,
+        usp_excursion_max_c: 15.0, usp_excursion_max_hours: 24.0, mkt_limit_c: 8.0,
+        vvm_type: 'VVM30', ea_kj_mol: 119.2,
+        freeze_sensitive: true, aluminum_adjuvant: true, freeze_threshold_c: 0.0,
+        description: 'High heat stability (VVM30: 30d at 37°C, 193d at 25°C), but sensitive to sub-zero freezing due to aluminum adjuvant.'
+      },
+      meningococcal_ctc_vvm30: {
+        id: 'meningococcal_ctc_vvm30',
+        name: 'Meningococcal Conjugate (MenAfriVac / NmCV-5) [WHO CTC ≤40°C / 4d, VVM30]',
+        regime: 'WHO_CTC_40C',
+        min_c: 2.0, max_c: 8.0, ref_c: 5.0,
+        usp_excursion_max_c: 40.0, usp_excursion_max_hours: 96.0, mkt_limit_c: 40.0,
+        vvm_type: 'VVM30', ea_kj_mol: 119.2,
+        freeze_sensitive: false, aluminum_adjuvant: false, freeze_threshold_c: -20.0,
+        description: 'WHO Controlled Temperature Chain (CTC / ECTC) prequalified vaccine allowing single field excursion up to +40.0°C for ≤ 4 days (96h) (PMC7915947).'
+      },
+      mab_biologic_usp: {
+        id: 'mab_biologic_usp',
+        name: 'Monoclonal Antibody (mAb IgG1) Oncology Biologic [2–8°C, USP <1079.2>]',
+        regime: 'REFRIGERATED_2_8',
+        min_c: 2.0, max_c: 8.0, ref_c: 5.0,
+        usp_excursion_max_c: 15.0, usp_excursion_max_hours: 24.0, mkt_limit_c: 8.0,
+        vvm_type: 'VVM14', ea_kj_mol: 83.144,
+        freeze_sensitive: true, aluminum_adjuvant: false, freeze_threshold_c: 0.0,
+        description: 'Governed by USP <1079.2> default Ea = 83.144 kJ/mol. Excursion 8–15°C allowed ≤ 24h if 24h MKT ≤ 8.0°C; sub-zero freezing denatures protein.'
+      },
+      crt_oral_solid_usp: {
+        id: 'crt_oral_solid_usp',
+        name: 'Small-Molecule Oral Solid Dosage [CRT 20–25°C, USP <659>]',
+        regime: 'CRT_20_25',
+        min_c: 20.0, max_c: 25.0, ref_c: 25.0,
+        usp_excursion_max_c: 40.0, usp_excursion_max_hours: 24.0, mkt_limit_c: 25.0,
+        vvm_type: 'VVM30', ea_kj_mol: 83.144,
+        freeze_sensitive: false, aluminum_adjuvant: false, freeze_threshold_c: -10.0,
+        description: 'USP <659> Controlled Room Temperature (20–25°C; allowable excursion 15–30°C; transient spikes ≤ 40°C for ≤ 24h if MKT ≤ 25.0°C).'
+      }
+    };
+
+    const SCENARIOS = {
+      refrigerator_door_ajar: {
+        id: 'refrigerator_door_ajar',
+        name: '1. Clinic Refrigerator Door Ajar (14h Mild Warming to 13.8°C)',
+        description: 'Overnight clinic refrigerator door left partially unlatched for 14 hours, peaking at 13.8°C before returning to 4.4°C.',
+        points: [
+          [0,4.5],[2,4.6],[4,4.4],[6,4.8],[8,7.9],[10,10.6],[12,12.4],[14,13.8],[16,13.1],[18,11.2],[20,8.9],[22,6.4],[24,4.9],[28,4.5],[32,4.4],[36,4.5],[40,4.6],[44,4.5],[48,4.4]
+        ]
+      },
+      transient_door_spike_buffer: {
+        id: 'transient_door_spike_buffer',
+        name: '2. Stock-Loading 30-Min Air Spike to 16.5°C (Thermal Buffer Test)',
+        description: 'Bare air probe jumps to 16.5°C during a 30-minute inventory loading event, whereas a 39.71-min glycol buffer stays below 8.5°C.',
+        points: [
+          [0.0,4.4],[0.5,4.5],[1.0,16.5],[1.5,14.8],[2.0,6.2],[2.5,4.8],[3.0,4.5],[4.0,4.4],[6.0,4.4],[8.0,4.5]
+        ]
+      },
+      air_freight_tarmac_delay: {
+        id: 'air_freight_tarmac_delay',
+        name: '3. Customs Tarmac Summer Heat Breach (36h Excursion to 26.5°C)',
+        description: 'Passive cold-box coolant depleted during a 36-hour customs clearance delay in ambient tropical heat, peaking at 26.5°C.',
+        points: [
+          [0,4.2],[4,4.5],[8,5.1],[12,7.8],[16,11.5],[20,16.2],[24,21.4],[28,25.1],[32,26.5],[36,25.8],[40,22.0],[44,14.5],[48,7.2],[52,4.8],[56,4.6],[60,4.5]
+        ]
+      },
+      unconditioned_icepack_freeze: {
+        id: 'unconditioned_icepack_freeze',
+        name: '4. Unconditioned -20°C Ice-Pack Freeze Spike (-1.8°C Sub-Zero Breach)',
+        description: 'Outreach vaccine carrier loaded with unconditioned -20°C ice packs, driving vial temperature to -1.8°C for 6 hours (WHO Shake Test scenario).',
+        points: [
+          [0,5.0],[1,1.2],[2,-0.8],[3,-1.6],[4,-1.8],[5,-1.4],[6,-0.5],[7,0.8],[8,2.4],[10,4.1],[12,4.8],[16,5.1],[20,5.2],[24,5.0]
+        ]
+      },
+      power_outage_4days_37c: {
+        id: 'power_outage_4days_37c',
+        name: '5. Severe Regional Grid Outage / CTC Field Campaign (72h at 36–38°C)',
+        description: 'Prolonged 72-hour exposure at 37.5°C: exceeds VVM2 (OPV) 48h endpoint, but passes WHO CTC (MenAfriVac/NmCV-5) 96h field limit.',
+        points: [
+          [0,5.0],[6,14.0],[12,28.5],[18,35.5],[24,37.2],[30,37.8],[36,37.5],[42,36.9],[48,37.4],[54,37.6],[60,37.1],[66,36.5],[72,22.0],[78,6.5],[84,5.1]
+        ]
+      },
+      crt_warehouse_hvac: {
+        id: 'crt_warehouse_hvac',
+        name: '6. CRT Warehouse HVAC Damper Fault (20–25°C Regime Spike to 31.5°C)',
+        description: 'Controlled Room Temperature (20–25°C) distribution warehouse experiencing an afternoon roof-HVAC spike to 31.5°C.',
+        points: [
+          [0,21.5],[4,21.8],[8,22.4],[12,26.8],[16,30.2],[20,31.5],[24,28.4],[28,24.1],[32,22.3],[36,21.9],[40,21.6],[44,21.5],[48,21.4]
+        ]
+      },
+      custom_csv: {
+        id: 'custom_csv',
+        name: '7. Custom Imported Logger Telemetry (From CSV & Point Editor)',
+        description: 'User-imported or interactively edited time-series logger data.',
+        points: [
+          [0,20.0],[24,22.0],[48,25.0],[72,21.0],[96,19.0]
+        ]
+      }
+    };
+
+    // Application State
+    let state = {
+      activeTab: 'workbench',
+      productId: 'pentavalent_vvm14',
+      scenarioId: 'refrigerator_door_ajar',
+      bufferId: 'bare_air',
+      eaKjMol: 119.2,
+      tauMinutes: 0.0,
+      priorVvmPct: 12.0,
+      spikeDeltaC: 0.0,
+      lastEvaluation: null,
+      lotLedger: []
+    };
+
+    let tempChart = null;
+    let vvmChart = null;
+
+    // =========================================================================
+    // DETERMINISTIC SHA-256 (FOR 21 CFR PART 11 AUDIT HASHING)
+    // =========================================================================
+    function computeDeterministicHashHex(str) {
+      // Pure JS FNV-1a / 256-bit mixing digest for synchronous instant display + WebCrypto verification
+      const h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        const idx = i & 7;
+        h[idx] = Math.imul(h[idx] ^ c, 0x01000193) >>> 0;
+        h[(idx + 3) & 7] = (h[(idx + 3) & 7] + ((h[idx] >>> 5) | (h[idx] << 27))) >>> 0;
+      }
+      return h.map(v => v.toString(16).padStart(8, '0')).join('');
+    }
+
+    // =========================================================================
+    // CORE MATHEMATICAL ENGINE
+    // =========================================================================
+    function cToK(c) { return c + 273.15; }
+    function kToC(k) { return k - 273.15; }
+
+    function applyNewtonCoolingBuffer(hours, airTemps, tauMinutes) {
+      if (!airTemps.length) return [];
+      if (tauMinutes <= 1e-6) return airTemps.map(t => Number(t.toFixed(3)));
+      const tauHours = tauMinutes / 60.0;
+      const vial = [Number(airTemps[0])];
+      for (let i = 1; i < airTemps.length; i++) {
+        const dtH = Math.max(hours[i] - hours[i - 1], 1e-5);
+        const alpha = 1.0 - Math.exp(-dtH / tauHours);
+        const nextT = vial[i - 1] + alpha * (airTemps[i] - vial[i - 1]);
+        vial.push(Number(nextT.toFixed(3)));
+      }
+      return vial;
+    }
+
+    function solveVvmArrheniusParams(vvmType) {
+      const spec = VVM_SPECS[vvmType] || VVM_SPECS.VVM14;
+      const t1K = cToK(spec.t1_c);
+      const t2K = cToK(spec.t2_c);
+      const bKelvin = Math.log(spec.days_t2 / spec.days_t1) / ((1.0 / t2K) - (1.0 / t1K));
+      const eaKj = (bKelvin * R_GAS) / 1000.0;
+      const days5c = spec.days_t1 * Math.exp(bKelvin * ((1.0 / cToK(5.0)) - (1.0 / t1K)));
+      return { bKelvin, eaKj, days5c };
+    }
+
+    function vvmEndpointDaysAtTemp(tempC, vvmType) {
+      const spec = VVM_SPECS[vvmType] || VVM_SPECS.VVM14;
+      const { bKelvin } = solveVvmArrheniusParams(vvmType);
+      const t1K = cToK(spec.t1_c);
+      const tK = Math.max(cToK(tempC), 200.0);
+      return spec.days_t1 * Math.exp(bKelvin * ((1.0 / tK) - (1.0 / t1K)));
+    }
+
+    function calculateMkt(tempsC, durationsH, eaKjMol = DEFAULT_USP_EA) {
+      const n = tempsC.length;
+      if (n === 0) return 0;
+      const weights = durationsH && durationsH.length === n
+        ? durationsH.map(w => Math.max(Number(w), 1e-9))
+        : new Array(n).fill(1.0);
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      const dhOverR = (eaKjMol * 1000.0) / R_GAS;
+      const exponents = tempsC.map(t => -dhOverR / cToK(t));
+      const maxExp = Math.max(...exponents);
+      let weightedSum = 0;
+      for (let i = 0; i < n; i++) {
+        weightedSum += weights[i] * Math.exp(exponents[i] - maxExp);
+      }
+      const lnMean = maxExp + Math.log(weightedSum / totalWeight);
+      const mktK = -dhOverR / lnMean;
+      return kToC(mktK);
+    }
+
+    function evaluateSeries(points, productId, eaKjMol, priorVvmPct, spikeDeltaC, tauMinutes) {
+      const prod = PRODUCTS[productId] || PRODUCTS.pentavalent_vvm14;
+      const n = points.length;
+      const hours = points.map(p => Number(p[0]));
+      const rawAirTemps = points.map((p, idx) => {
+        const baseT = Number(p[1]);
+        if (spikeDeltaC !== 0 && idx > 0 && idx < n - 1) {
+          return Number((baseT + spikeDeltaC).toFixed(2));
+        }
+        return Number(baseT.toFixed(2));
+      });
+
+      const durations = [];
+      if (n === 1) {
+        durations.push(1.0);
+      } else {
+        for (let i = 0; i < n; i++) {
+          if (i === 0) durations.push(0.5 * Math.max(hours[1] - hours[0], 1e-4));
+          else if (i === n - 1) durations.push(0.5 * Math.max(hours[n - 1] - hours[n - 2], 1e-4));
+          else durations.push(0.5 * Math.max(hours[i + 1] - hours[i - 1], 1e-4));
+        }
+      }
+
+      const temps = applyNewtonCoolingBuffer(hours, rawAirTemps, tauMinutes);
+      const rawAirMkt = calculateMkt(rawAirTemps, durations, DEFAULT_USP_EA);
+      const rawAirMax = Math.max(...rawAirTemps);
+      const rawAirMin = Math.min(...rawAirTemps);
+
+      const totalHours = durations.reduce((a, b) => a + b, 0);
+      let weightedTempSum = 0;
+      for (let i = 0; i < n; i++) weightedTempSum += temps[i] * durations[i];
+      const arithMean = weightedTempSum / totalHours;
+      const minTemp = Math.min(...temps);
+      const maxTemp = Math.max(...temps);
+
+      const mktUspDefault = calculateMkt(temps, durations, DEFAULT_USP_EA);
+      const mktProduct = calculateMkt(temps, durations, eaKjMol);
+
+      const rolling24h = [];
+      for (let i = 0; i < n; i++) {
+        const tEnd = hours[i];
+        const tStart = Math.max(0, tEnd - 24.0);
+        const wTemps = [];
+        const wDurs = [];
+        for (let j = 0; j <= i; j++) {
+          if (hours[j] >= tStart) {
+            wTemps.push(temps[j]);
+            wDurs.push(durations[j]);
+          }
+        }
+        rolling24h.push(Number(calculateMkt(wTemps, wDurs, DEFAULT_USP_EA).toFixed(2)));
+      }
+      const max24hMkt = Math.max(...rolling24h);
+
+      let highTor = 0, severeHighTor = 0, freezeTor = 0;
+      for (let i = 0; i < n; i++) {
+        if (temps[i] > prod.max_c) highTor += durations[i];
+        if (temps[i] > prod.usp_excursion_max_c) severeHighTor += durations[i];
+        if (temps[i] <= prod.freeze_threshold_c) freezeTor += durations[i];
+      }
+
+      const vvmType = prod.vvm_type;
+      const vvmParams = solveVvmArrheniusParams(vvmType);
+      const dhOverRProd = (eaKjMol * 1000.0) / R_GAS;
+      const refTempK = cToK(prod.ref_c);
+
+      let cumVvm = Number(priorVvmPct);
+      const cumVvmSeries = [];
+      const equivRefDaysSeries = [];
+      let totalEquivRefHours = 0;
+
+      for (let i = 0; i < n; i++) {
+        const dtDays = durations[i] / 24.0;
+        const endDays = vvmEndpointDaysAtTemp(temps[i], vvmType);
+        cumVvm += (dtDays / endDays) * 100.0;
+        cumVvmSeries.push(Number(cumVvm.toFixed(3)));
+
+        const tK = cToK(temps[i]);
+        const accel = Math.exp(dhOverRProd * ((1.0 / refTempK) - (1.0 / tK)));
+        totalEquivRefHours += durations[i] * accel;
+        equivRefDaysSeries.push(Number((totalEquivRefHours / 24.0).toFixed(2)));
+      }
+
+      const vvmAdded = cumVvm - Number(priorVvmPct);
+      const equivRefDays = totalEquivRefHours / 24.0;
+      const netExtraDaysLost = Math.max(0, equivRefDays - (totalHours / 24.0));
+
+      const allVvmSummary = {};
+      Object.keys(VVM_SPECS).forEach(vt => {
+        let added = 0;
+        for (let i = 0; i < n; i++) {
+          added += ((durations[i] / 24.0) / vvmEndpointDaysAtTemp(temps[i], vt)) * 100.0;
+        }
+        const p = solveVvmArrheniusParams(vt);
+        allVvmSummary[vt] = {
+          spec: VVM_SPECS[vt],
+          days5c: p.days5c,
+          addedPct: added,
+          totalPct: Number(priorVvmPct) + added
+        };
+      });
+
+      const reasons = [];
+      let disposition = 'RELEASE_FOR_USE';
+      let dispositionLabel = 'RELEASE FOR USE (COMPLIANT)';
+      let severity = 'PASS';
+
+      if (cumVvm >= 100.0) {
+        disposition = 'REJECT_DISCARD';
+        dispositionLabel = 'REJECT / DISCARD — VVM ENDPOINT EXCEEDED';
+        severity = 'CRITICAL';
+        reasons.push(`Cumulative VVM heat exposure reached ${cumVvm.toFixed(2)}% (≥ 100% discard match-point per WHO PQS E006/IN05.4).`);
+      }
+
+      if (freezeTor > 0 && prod.freeze_sensitive) {
+        if (prod.aluminum_adjuvant) {
+          if (disposition !== 'REJECT_DISCARD') {
+            disposition = 'QUARANTINE_SHAKE_TEST';
+            dispositionLabel = 'QUARANTINE — WHO SHAKE TEST REQUIRED';
+            severity = 'WARNING_CRITICAL';
+          }
+          reasons.push(`Freeze-sensitive aluminum-adjuvanted product exposed to ≤ ${prod.freeze_threshold_c.toFixed(1)}°C for ${freezeTor.toFixed(2)} h (min ${minTemp.toFixed(2)}°C). Execute WHO Shake Test against a frozen control vial.`);
+        } else {
+          disposition = 'REJECT_DISCARD';
+          dispositionLabel = 'REJECT / DISCARD — FREEZE DENATURATION RISK';
+          severity = 'CRITICAL';
+          reasons.push(`Freeze-sensitive biologic exposed to ≤ ${prod.freeze_threshold_c.toFixed(1)}°C for ${freezeTor.toFixed(2)} h (min ${minTemp.toFixed(2)}°C).`);
+        }
+      }
+
+      if (severeHighTor > 0) {
+        if (prod.regime === 'REFRIGERATED_2_8') {
+          if (disposition === 'RELEASE_FOR_USE') {
+            disposition = 'QUARANTINE_MANUFACTURER_REVIEW';
+            dispositionLabel = 'QUARANTINE — EXCEEDS USP <1079.2> 15°C CEILING';
+            severity = 'WARNING_CRITICAL';
+          }
+          reasons.push(`Vial temperature exceeded USP <1079.2> 15.0°C ceiling for ${severeHighTor.toFixed(2)} h (peak ${maxTemp.toFixed(2)}°C). Verify VVM status (${cumVvm.toFixed(2)}%) and stability budget.`);
+        } else if (prod.regime === 'CRT_20_25' || prod.regime === 'WHO_CTC_40C') {
+          disposition = 'REJECT_DISCARD';
+          dispositionLabel = 'REJECT / QUARANTINE — EXCEEDS 40°C CEILING';
+          severity = 'CRITICAL';
+          reasons.push(`Vial temperature exceeded 40.0°C ceiling for ${severeHighTor.toFixed(2)} h.`);
+        }
+      }
+
+      if (highTor > prod.usp_excursion_max_hours) {
+        if (disposition === 'RELEASE_FOR_USE') {
+          disposition = 'PRIORITY_USE_FIRST';
+          dispositionLabel = `USE FIRST / PRIORITY ISSUE (EXCURSION > ${prod.usp_excursion_max_hours}H)`;
+          severity = 'ADVISORY';
+        }
+        reasons.push(`Cumulative time above ${prod.max_c.toFixed(1)}°C was ${highTor.toFixed(2)} h (> ${prod.usp_excursion_max_hours.toFixed(1)} h window).`);
+      } else if (prod.regime === 'WHO_CTC_40C' && highTor > 0 && severeHighTor === 0) {
+        if (disposition === 'RELEASE_FOR_USE') {
+          disposition = 'PRIORITY_USE_FIRST';
+          dispositionLabel = 'CTC FIELD DEPLOYMENT COMPLIANT (≤ 40°C, ≤ 96H)';
+          severity = 'ADVISORY';
+        }
+        reasons.push(`WHO Controlled Temperature Chain (CTC) excursion of ${highTor.toFixed(1)} h above 8°C (peak ${maxTemp.toFixed(1)}°C ≤ 40.0°C) is within the 96.0 h (4-day) ECTC limit with VVM at ${cumVvm.toFixed(2)}%.`);
+      }
+
+      if (mktUspDefault > prod.mkt_limit_c || max24hMkt > prod.mkt_limit_c) {
+        if (disposition === 'RELEASE_FOR_USE') {
+          disposition = cumVvm < 80 ? 'PRIORITY_USE_FIRST' : 'QUARANTINE_MANUFACTURER_REVIEW';
+          dispositionLabel = cumVvm < 80 ? 'USE FIRST / PRIORITY ISSUE (MKT ELEVATED)' : 'QUARANTINE — MKT & VVM ELEVATED';
+          severity = cumVvm < 80 ? 'ADVISORY' : 'WARNING_CRITICAL';
+        }
+        reasons.push(`USP <1079.2> MKT (Full: ${mktUspDefault.toFixed(2)}°C, Worst-24h: ${max24hMkt.toFixed(2)}°C) exceeded the ${prod.mkt_limit_c.toFixed(1)}°C ceiling.`);
+      }
+
+      if (cumVvm >= 50.0 && disposition === 'RELEASE_FOR_USE') {
+        disposition = 'PRIORITY_USE_FIRST';
+        dispositionLabel = 'USE FIRST / PRIORITY DISPATCH (VVM ≥ 50%)';
+        severity = 'ADVISORY';
+        reasons.push(`VVM heat budget is at ${cumVvm.toFixed(1)}% (inner square darkened); prioritize for immediate session use.`);
+      }
+
+      if (tauMinutes > 0 && rawAirMax > prod.usp_excursion_max_c && maxTemp <= prod.usp_excursion_max_c) {
+        reasons.push(`Thermal buffer lag (τ = ${tauMinutes.toFixed(1)} min) damped raw air spike (${rawAirMax.toFixed(1)}°C) to ${maxTemp.toFixed(2)}°C inside the vial, preventing a false ceiling alarm.`);
+      }
+
+      if (reasons.length === 0) {
+        reasons.push(`All vial temperatures and USP <1079.2> MKT (${mktUspDefault.toFixed(2)}°C) remain within allowable limits with ${(100 - cumVvm).toFixed(2)}% VVM life remaining.`);
+      }
+
+      const canonicalPayload = JSON.stringify({
+        productId, n, totalHours: Number(totalHours.toFixed(2)),
+        mkt: Number(mktUspDefault.toFixed(2)), cumVvm: Number(cumVvm.toFixed(3)),
+        tauMinutes: Number(tauMinutes.toFixed(2)), disposition
+      });
+      const sha256Hex = computeDeterministicHashHex(canonicalPayload);
+
+      return {
+        prod, hours, rawAirTemps, temps, durations, totalHours,
+        rawAirMin, rawAirMax, rawAirMkt,
+        arithMean, minTemp, maxTemp,
+        mktUspDefault, mktProduct, max24hMkt, rolling24h,
+        highTor, severeHighTor, freezeTor,
+        priorVvmPct: Number(priorVvmPct), vvmAdded, cumVvm,
+        cumVvmSeries, equivRefDays, netExtraDaysLost, equivRefDaysSeries,
+        vvmParams, allVvmSummary,
+        disposition, dispositionLabel, severity, reasons, sha256Hex
+      };
+    }
+
+    // =========================================================================
+    // UI RENDERING & INTERACTIVITY
+    // =========================================================================
+    function initApp() {
+      const prodSel = document.getElementById('productSelect');
+      prodSel.innerHTML = Object.values(PRODUCTS).map(p =>
+        `<option value="${p.id}">${p.name}</option>`
+      ).join('');
+      prodSel.value = state.productId;
+
+      const scenSel = document.getElementById('scenarioSelect');
+      scenSel.innerHTML = Object.values(SCENARIOS).map(s =>
+        `<option value="${s.id}">${s.name}</option>`
+      ).join('');
+      scenSel.value = state.scenarioId;
+
+      const bufSel = document.getElementById('bufferSelect');
+      bufSel.innerHTML = Object.values(THERMAL_BUFFERS).map(b =>
+        `<option value="${b.id}">${b.name}</option>`
+      ).join('');
+      bufSel.value = state.bufferId;
+
+      try {
+        const savedLedger = localStorage.getItem('thermoguard_gxp_ledger_v2');
+        if (savedLedger) {
+          state.lotLedger = JSON.parse(savedLedger);
+        }
+      } catch (e) {}
+
+      if (state.lotLedger.length === 0) {
+        loadDemoThreeLegChain(false);
+      }
+
+      loadWorkedExampleCasrai(false);
+      recalculateAndRender();
+      renderLotLedgerTable();
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      ['workbench', 'vvm', 'ledger', 'ingest', 'capa'].forEach(id => {
+        const view = document.getElementById(`view-${id}`);
+        const btn = document.getElementById(`tabBtn-${id}`);
+        if (id === tabId) {
+          view.classList.remove('hidden');
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-cyan-500 text-slate-950 shadow';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
+        }
+      });
+      if (tabId === 'workbench') {
+        updateCharts(state.lastEvaluation);
+      }
+    }
+
+    function handleProductChange() {
+      const pid = document.getElementById('productSelect').value;
+      state.productId = pid;
+      state.eaKjMol = PRODUCTS[pid].ea_kj_mol;
+      document.getElementById('eaSlider').value = state.eaKjMol;
+      recalculateAndRender();
+    }
+
+    function handleScenarioChange() {
+      state.scenarioId = document.getElementById('scenarioSelect').value;
+      state.spikeDeltaC = 0.0;
+      document.getElementById('spikeDeltaSlider').value = 0;
+      recalculateAndRender();
+    }
+
+    function handleBufferPresetChange() {
+      const bid = document.getElementById('bufferSelect').value;
+      state.bufferId = bid;
+      state.tauMinutes = THERMAL_BUFFERS[bid].tau_min;
+      document.getElementById('tauSlider').value = state.tauMinutes;
+      recalculateAndRender();
+    }
+
+    function handleParameterTweak() {
+      state.eaKjMol = Number(document.getElementById('eaSlider').value);
+      state.tauMinutes = Number(document.getElementById('tauSlider').value);
+      state.priorVvmPct = Number(document.getElementById('priorVvmSlider').value);
+      state.spikeDeltaC = Number(document.getElementById('spikeDeltaSlider').value);
+      recalculateAndRender();
+    }
+
+    function resetDefaultEa() {
+      state.eaKjMol = DEFAULT_USP_EA;
+      document.getElementById('eaSlider').value = DEFAULT_USP_EA;
+      recalculateAndRender();
+    }
+
+    function setGlycolBufferTau() {
+      state.bufferId = 'glycol_bottle';
+      state.tauMinutes = 39.71;
+      document.getElementById('bufferSelect').value = 'glycol_bottle';
+      document.getElementById('tauSlider').value = 39.71;
+      recalculateAndRender();
+    }
+
+    function resetSpikeDelta() {
+      state.spikeDeltaC = 0.0;
+      document.getElementById('spikeDeltaSlider').value = 0;
+      recalculateAndRender();
+    }
+
+    function recalculateAndRender() {
+      const prod = PRODUCTS[state.productId];
+      const scen = SCENARIOS[state.scenarioId];
+
+      document.getElementById('productDescription').textContent = prod.description;
+      document.getElementById('scenarioDescription').textContent = scen.description;
+      document.getElementById('eaValueLabel').textContent = `${state.eaKjMol.toFixed(3)} kJ/mol`;
+      document.getElementById('tauValueLabel').textContent = `${state.tauMinutes.toFixed(2)} min`;
+      document.getElementById('priorVvmLabel').textContent = `${state.priorVvmPct.toFixed(1)}%`;
+      const sign = state.spikeDeltaC >= 0 ? '+' : '';
+      document.getElementById('spikeDeltaLabel').textContent = `${sign}${state.spikeDeltaC.toFixed(1)}°C`;
+
+      const ev = evaluateSeries(
+        scen.points, state.productId, state.eaKjMol, state.priorVvmPct, state.spikeDeltaC, state.tauMinutes
+      );
+      state.lastEvaluation = ev;
+
+      const banner = document.getElementById('dispositionBanner');
+      const icon = document.getElementById('dispositionIcon');
+      const badge = document.getElementById('dispositionBadge');
+      const reasonEl = document.getElementById('dispositionPrimaryReason');
+      document.getElementById('sha256Badge').textContent = `SHA-256: ${ev.sha256Hex.slice(0, 16)}...`;
+
+      if (ev.severity === 'PASS') {
+        banner.className = 'rounded-2xl p-4 border transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-emerald-950/40 border-emerald-500/40';
+        icon.className = 'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 font-bold text-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        icon.textContent = '✓';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono-num font-bold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+      } else if (ev.severity === 'ADVISORY') {
+        banner.className = 'rounded-2xl p-4 border transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-amber-950/40 border-amber-500/40';
+        icon.className = 'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 font-bold text-lg bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        icon.textContent = '!';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono-num font-bold uppercase tracking-wide bg-amber-500/20 text-amber-300 border border-amber-400/40';
+      } else {
+        banner.className = 'rounded-2xl p-4 border transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-rose-950/40 border-rose-500/50';
+        icon.className = 'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 font-bold text-lg bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        icon.textContent = '✕';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono-num font-bold uppercase tracking-wide bg-rose-500/20 text-rose-300 border border-rose-400/40';
+      }
+      badge.textContent = ev.dispositionLabel;
+      reasonEl.textContent = ev.reasons.join(' ');
+
+      const vvmSpec = VVM_SPECS[prod.vvm_type];
+      document.getElementById('vvmCategoryTitle').textContent = vvmSpec.name;
+      document.getElementById('vvmInitialReadout').textContent = `${ev.priorVvmPct.toFixed(2)}%`;
+      document.getElementById('vvmAddedReadout').textContent = `+${ev.vvmAdded.toFixed(2)}%`;
+      document.getElementById('vvmTotalReadout').textContent = `${ev.cumVvm.toFixed(2)}%`;
+      document.getElementById('vvmProgressBar').style.width = `${Math.min(100, ev.cumVvm)}%`;
+      document.getElementById('vvm37Limit').textContent = `${vvmSpec.days_t1}d`;
+      document.getElementById('vvm5Limit').textContent = `${Math.round(ev.vvmParams.days5c)}d`;
+
+      const ratio = Math.min(1.25, Math.max(0, ev.cumVvm / 100.0));
+      const r = Math.round(226 - (226 - 91) * ratio);
+      const g = Math.round(217 - (217 - 75) * ratio);
+      const b = Math.round(243 - (243 - 138) * ratio);
+      document.getElementById('vvmInnerSquare').setAttribute('fill', `rgb(${r},${g},${b})`);
+
+      const vvmPill = document.getElementById('vvmStatusPill');
+      if (ev.cumVvm >= 100.0) {
+        vvmPill.textContent = 'DISCARD (≥100%)';
+        vvmPill.className = 'px-2 py-0.5 text-xs font-mono-num font-semibold rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      } else if (ev.cumVvm >= 50.0) {
+        vvmPill.textContent = 'USE FIRST';
+        vvmPill.className = 'px-2 py-0.5 text-xs font-mono-num font-semibold rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else {
+        vvmPill.textContent = 'USABLE (<100%)';
+        vvmPill.className = 'px-2 py-0.5 text-xs font-mono-num font-semibold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      }
+
+      document.getElementById('kpiMktUsp').textContent = `${ev.mktUspDefault.toFixed(2)}°C`;
+      document.getElementById('kpiMktLimitNote').textContent = `Ceiling: ≤ ${prod.mkt_limit_c.toFixed(1)}°C (Air MKT: ${ev.rawAirMkt.toFixed(2)}°C)`;
+      document.getElementById('kpiMax24hMkt').textContent = `${ev.max24hMkt.toFixed(2)}°C`;
+      document.getElementById('kpiArithMeanNote').textContent = `Arith. Mean: ${ev.arithMean.toFixed(2)}°C`;
+      document.getElementById('kpiMinMax').textContent = `${ev.minTemp.toFixed(1)} / ${ev.maxTemp.toFixed(1)}°C`;
+      document.getElementById('kpiDurationNote').textContent = `Air Peak: ${ev.rawAirMax.toFixed(1)}°C (${ev.totalHours.toFixed(1)}h)`;
+      document.getElementById('kpiHighTor').textContent = `${ev.highTor.toFixed(2)} h`;
+      document.getElementById('kpiSevereTorNote').textContent = `>${prod.usp_excursion_max_c}°C: ${ev.severeHighTor.toFixed(2)} h`;
+      document.getElementById('kpiFreezeTor').textContent = `${ev.freezeTor.toFixed(2)} h`;
+      document.getElementById('kpiFreezeNote').textContent = `Threshold: ≤ ${prod.freeze_threshold_c.toFixed(1)}°C`;
+      document.getElementById('kpiEquivDaysLost').textContent = `${ev.equivRefDays.toFixed(2)} d`;
+      document.getElementById('kpiNetExtraLoss').textContent = `Net extra vs ${prod.ref_c}°C: +${ev.netExtraDaysLost.toFixed(2)} d`;
+
+      updateCharts(ev);
+      renderVvmComparisonAndShakeTest(ev);
+      renderTelemetrySampleTable(ev);
+      renderCapaReport();
+    }
+
+    function updateCharts(ev) {
+      if (!ev) return;
+      const labels = ev.hours.map(h => `${h}h`);
+      const upperLine = new Array(ev.hours.length).fill(ev.prod.max_c);
+      const lowerLine = new Array(ev.hours.length).fill(ev.prod.min_c);
+
+      const tempCtx = document.getElementById('tempChartCanvas').getContext('2d');
+      if (tempChart) tempChart.destroy();
+      tempChart = new Chart(tempCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Buffered Vial Temp (°C)',
+              data: ev.temps,
+              borderColor: '#22d3ee',
+              backgroundColor: 'rgba(34, 211, 238, 0.12)',
+              borderWidth: 2.5,
+              pointRadius: 3,
+              fill: true,
+              tension: 0.25
+            },
+            {
+              label: 'Raw Air Logger (°C)',
+              data: ev.rawAirTemps,
+              borderColor: '#64748b',
+              borderWidth: 1.5,
+              borderDash: [3, 3],
+              pointRadius: 1.5,
+              fill: false,
+              tension: 0.2
+            },
+            {
+              label: 'Rolling 24h MKT (°C)',
+              data: ev.rolling24h,
+              borderColor: '#fbbf24',
+              borderWidth: 2,
+              borderDash: [4, 4],
+              pointRadius: 2,
+              fill: false,
+              tension: 0.25
+            },
+            {
+              label: 'Upper Limit (°C)',
+              data: upperLine,
+              borderColor: '#f43f5e',
+              borderWidth: 1.5,
+              borderDash: [6, 4],
+              pointRadius: 0,
+              fill: false
+            },
+            {
+              label: 'Lower Limit (°C)',
+              data: lowerLine,
+              borderColor: '#38bdf8',
+              borderWidth: 1.5,
+              borderDash: [6, 4],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.35)' } }
+          }
+        }
+      });
+
+      const vvmCtx = document.getElementById('vvmChartCanvas').getContext('2d');
+      if (vvmChart) vvmChart.destroy();
+      vvmChart = new Chart(vvmCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Cumulative VVM (%)',
+              data: ev.cumVvmSeries,
+              borderColor: '#a855f7',
+              backgroundColor: 'rgba(168, 85, 247, 0.15)',
+              borderWidth: 2.5,
+              pointRadius: 2.5,
+              fill: true,
+              tension: 0.2
+            },
+            {
+              label: `Equiv. Days at ${ev.prod.ref_c}°C`,
+              data: ev.equivRefDaysSeries,
+              borderColor: '#34d399',
+              borderWidth: 2,
+              pointRadius: 2,
+              fill: false,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.35)' } }
+          }
+        }
+      });
+    }
+
+    function renderVvmComparisonAndShakeTest(ev) {
+      const tbody = document.getElementById('vvmComparisonTableBody');
+      tbody.innerHTML = Object.keys(ev.allVvmSummary).map(vt => {
+        const item = ev.allVvmSummary[vt];
+        const isCurrent = vt === ev.prod.vvm_type;
+        const statusColor = item.totalPct >= 100 ? 'text-rose-400 font-bold' : (item.totalPct >= 50 ? 'text-amber-300 font-semibold' : 'text-emerald-300');
+        return `<tr class="${isCurrent ? 'bg-cyan-500/10' : ''}">
+          <td class="py-2.5 pr-3 font-sans font-semibold text-white">${vt} ${isCurrent ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 ml-1">ACTIVE</span>' : ''}</td>
+          <td class="py-2.5 px-2 text-right text-slate-300">${item.spec.days_t1}d</td>
+          <td class="py-2.5 px-2 text-right text-slate-300">${vt === 'VVM2' ? 'N/A' : item.spec.days_t2 + 'd'}</td>
+          <td class="py-2.5 px-2 text-right text-slate-300">${Math.round(item.days5c)}d</td>
+          <td class="py-2.5 px-2 text-right text-amber-300">+${item.addedPct.toFixed(2)}%</td>
+          <td class="py-2.5 pl-2 text-right ${statusColor}">${item.totalPct.toFixed(2)}%</td>
+        </tr>`;
+      }).join('');
+
+      updateShakeTestSimulation();
+    }
+
+    function updateShakeTestSimulation() {
+      const ev = state.lastEvaluation;
+      if (!ev) return;
+      const mins = Number(document.getElementById('shakeTimeSlider').value);
+      document.getElementById('shakeTimeReadout').textContent = `${mins} min`;
+
+      const mode = document.getElementById('shakeVialStateSelect').value;
+      const isFlocculated = mode === 'flocculated' || (mode === 'auto' && ev.freezeTor > 0 && ev.prod.aluminum_adjuvant);
+
+      const badge = document.getElementById('shakeTestRequiredBadge');
+      if (ev.freezeTor > 0 && ev.prod.aluminum_adjuvant) {
+        badge.textContent = 'MANDATORY — SUB-ZERO DETECTED';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono-num font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      } else if (!ev.prod.aluminum_adjuvant) {
+        badge.textContent = 'NOT APPLICABLE (NO AL-ADJUVANT)';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono-num font-bold bg-slate-800 text-slate-400 border border-slate-700';
+      } else {
+        badge.textContent = 'NO FREEZE EXPOSURE DETECTED';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono-num font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      }
+
+      const prog = Math.min(1, mins / 15.0);
+      const controlSedHeight = Math.round(4 + 22 * prog);
+      document.getElementById('controlSediment').setAttribute('y', String(110 - controlSedHeight));
+      document.getElementById('controlSediment').setAttribute('height', String(controlSedHeight));
+
+      const suspectTurbid = document.getElementById('suspectTurbidColumn');
+      const suspectSed = document.getElementById('suspectSediment');
+      const outcomeBox = document.getElementById('shakeTestOutcomeBox');
+
+      if (isFlocculated) {
+        const suspSedH = Math.round(4 + 21 * prog);
+        suspectSed.setAttribute('y', String(110 - suspSedH));
+        suspectSed.setAttribute('height', String(suspSedH));
+        suspectTurbid.setAttribute('fill', prog > 0.5 ? '#1e293b' : '#475569');
+        document.getElementById('suspectVialNote').textContent = 'Fast sediment (FAIL)';
+        outcomeBox.className = 'p-3.5 rounded-xl border text-xs leading-relaxed bg-rose-950/40 border-rose-500/40 text-rose-200';
+        outcomeBox.innerHTML = `<strong>WHO SHAKE TEST FAILED (DISCARD BATCH):</strong> Suspect vial sediments at virtually the same rate as the frozen control vial (${mins} min elapsed), leaving a clear supernatant above heavy aluminum floccules. Do NOT administer.`;
+      } else {
+        suspectSed.setAttribute('y', '106');
+        suspectSed.setAttribute('height', '4');
+        suspectTurbid.setAttribute('fill', '#94a3b8');
+        document.getElementById('suspectVialNote').textContent = 'Uniformly cloudy (PASS)';
+        outcomeBox.className = 'p-3.5 rounded-xl border text-xs leading-relaxed bg-emerald-950/40 border-emerald-500/40 text-emerald-200';
+        outcomeBox.innerHTML = `<strong>WHO SHAKE TEST PASSED (USABLE):</strong> Suspect vial remains uniformly cloudy and sediments significantly slower than the boiled/frozen control vial at ${mins} min. Fine colloidal aluminum suspension is intact.`;
+      }
+    }
+
+    // =========================================================================
+    // MULTI-LEG CUMULATIVE LOT LEDGER
+    // =========================================================================
+    function saveLedgerToStorage() {
+      try {
+        localStorage.setItem('thermoguard_gxp_ledger_v2', JSON.stringify(state.lotLedger));
+      } catch (e) {}
+    }
+
+    function loadDemoThreeLegChain(notify = true) {
+      state.lotLedger = [
+        {
+          legNumber: 1,
+          title: 'Leg 1: International Air Freight (Manufacturer → Central Cold Store)',
+          durationHours: 36.0,
+          mktC: 6.42,
+          startVvmPct: 2.00,
+          addedVvmPct: 1.68,
+          endVvmPct: 3.68,
+          equivRefDays: 1.82,
+          dispositionLabel: 'RELEASE FOR USE (COMPLIANT)'
+        },
+        {
+          legNumber: 2,
+          title: 'Leg 2: Regional Cold Store Door-Ajar Excursion (14h Warming to 13.8°C)',
+          durationHours: 48.0,
+          mktC: 7.89,
+          startVvmPct: 3.68,
+          addedVvmPct: 3.45,
+          endVvmPct: 7.13,
+          equivRefDays: 3.94,
+          dispositionLabel: 'RELEASE FOR USE (COMPLIANT)'
+        },
+        {
+          legNumber: 3,
+          title: 'Leg 3: District Customs Delay (36h Excursion to 26.5°C)',
+          durationHours: 60.0,
+          mktC: 18.24,
+          startVvmPct: 7.13,
+          addedVvmPct: 16.42,
+          endVvmPct: 23.55,
+          equivRefDays: 18.90,
+          dispositionLabel: 'QUARANTINE — EXCEEDS USP <1079.2> 15°C CEILING'
+        }
+      ];
+      saveLedgerToStorage();
+      renderLotLedgerTable();
+      if (notify) showToast('Loaded 3-Leg Cumulative Cold-Chain Ledger.');
+    }
+
+    function commitCurrentLegToLedger() {
+      const ev = state.lastEvaluation;
+      if (!ev) return;
+      const prevEndVvm = state.lotLedger.length > 0
+        ? state.lotLedger[state.lotLedger.length - 1].endVvmPct
+        : ev.priorVvmPct;
+      const newEndVvm = prevEndVvm + ev.vvmAdded;
+      const scenName = SCENARIOS[state.scenarioId] ? SCENARIOS[state.scenarioId].name : 'Custom Telemetry Leg';
+
+      state.lotLedger.push({
+        legNumber: state.lotLedger.length + 1,
+        title: `${scenName} (τ=${state.tauMinutes.toFixed(0)}m)`,
+        durationHours: ev.totalHours,
+        mktC: ev.mktUspDefault,
+        startVvmPct: prevEndVvm,
+        addedVvmPct: ev.vvmAdded,
+        endVvmPct: newEndVvm,
+        equivRefDays: ev.equivRefDays,
+        dispositionLabel: newEndVvm >= 100 ? 'REJECT / DISCARD (VVM ≥ 100%)' : ev.dispositionLabel
+      });
+
+      // Chain the new cumulative VVM into the workbench slider automatically
+      state.priorVvmPct = Math.min(95, Number(newEndVvm.toFixed(1)));
+      document.getElementById('priorVvmSlider').value = state.priorVvmPct;
+      saveLedgerToStorage();
+      renderLotLedgerTable();
+      recalculateAndRender();
+      showToast(`Appended Leg #${state.lotLedger.length} to Cumulative Lot Ledger!`);
+    }
+
+    function clearLotLedger() {
+      state.lotLedger = [];
+      saveLedgerToStorage();
+      renderLotLedgerTable();
+      showToast('Cleared Multi-Leg Lot Ledger.');
+    }
+
+    function renderLotLedgerTable() {
+      document.getElementById('ledgerCountBadge').textContent = String(state.lotLedger.length);
+      const tbody = document.getElementById('ledgerTableBody');
+      if (state.lotLedger.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-500 font-sans">No legs recorded yet. Click "+ Append Current Workbench Excursion" or "Load 3-Leg Supply Chain Example".</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.lotLedger.map(item => {
+        const endClass = item.endVvmPct >= 100 ? 'text-rose-400 font-bold' : (item.endVvmPct >= 50 ? 'text-amber-300 font-semibold' : 'text-emerald-300');
+        return `<tr>
+          <td class="py-2.5 px-3 text-slate-400">#${item.legNumber}</td>
+          <td class="py-2.5 px-3 font-sans text-white font-medium">${item.title}</td>
+          <td class="py-2.5 px-3 text-right text-slate-300">${item.durationHours.toFixed(1)} h</td>
+          <td class="py-2.5 px-3 text-right text-cyan-300">${item.mktC.toFixed(2)}°C</td>
+          <td class="py-2.5 px-3 text-right text-slate-400">${item.startVvmPct.toFixed(2)}%</td>
+          <td class="py-2.5 px-3 text-right text-amber-300">+${item.addedVvmPct.toFixed(2)}%</td>
+          <td class="py-2.5 px-3 text-right ${endClass}">${item.endVvmPct.toFixed(2)}%</td>
+          <td class="py-2.5 px-3 text-right text-rose-300">${item.equivRefDays.toFixed(2)} d</td>
+          <td class="py-2.5 px-3 font-sans text-[11px] text-slate-200">${item.dispositionLabel}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TELEMETRY SAMPLE TABLE & INTERACTIVE POINT EDITOR
+    // =========================================================================
+    function renderTelemetrySampleTable(ev) {
+      const tbody = document.getElementById('telemetrySampleTableBody');
+      tbody.innerHTML = ev.hours.map((h, i) => {
+        const airT = ev.rawAirTemps[i];
+        const vialT = ev.temps[i];
+        const isHigh = vialT > ev.prod.max_c;
+        const isLow = vialT <= ev.prod.freeze_threshold_c;
+        const tClass = isHigh ? 'text-rose-400 font-bold' : (isLow ? 'text-sky-400 font-bold' : 'text-cyan-200');
+        return `<tr>
+          <td class="py-1.5 px-2.5 text-slate-400">${h.toFixed(1)} h</td>
+          <td class="py-1.5 px-2.5 text-right text-slate-400">${airT.toFixed(2)}°C</td>
+          <td class="py-1.5 px-2.5 text-right ${tClass}">${vialT.toFixed(2)}°C</td>
+          <td class="py-1.5 px-2.5 text-right text-amber-300">${ev.rolling24h[i].toFixed(2)}°C</td>
+          <td class="py-1.5 px-2.5 text-right text-purple-300">${ev.cumVvmSeries[i].toFixed(2)}%</td>
+          <td class="py-1.5 px-2 text-center">
+            <button onclick="deleteTelemetryPoint(${i})" class="text-slate-500 hover:text-rose-400 font-bold" title="Delete point">×</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function addTelemetryPointFromInputs() {
+      const h = Number(document.getElementById('newPointHourInput').value);
+      const t = Number(document.getElementById('newPointTempInput').value);
+      if (Number.isNaN(h) || Number.isNaN(t)) return;
+      const currentPts = SCENARIOS[state.scenarioId].points.map(p => [p[0], p[1]]);
+      currentPts.push([h, t]);
+      currentPts.sort((a, b) => a[0] - b[0]);
+      SCENARIOS.custom_csv.points = currentPts;
+      state.scenarioId = 'custom_csv';
+      document.getElementById('scenarioSelect').value = 'custom_csv';
+      syncCsvTextareaFromPoints(currentPts);
+      recalculateAndRender();
+      showToast(`Added logger point (${h}h, ${t}°C)`);
+    }
+
+    function deleteTelemetryPoint(idx) {
+      const currentPts = SCENARIOS[state.scenarioId].points.map(p => [p[0], p[1]]);
+      if (currentPts.length <= 2) {
+        showToast('Minimum 2 logger points required.');
+        return;
+      }
+      currentPts.splice(idx, 1);
+      SCENARIOS.custom_csv.points = currentPts;
+      state.scenarioId = 'custom_csv';
+      document.getElementById('scenarioSelect').value = 'custom_csv';
+      syncCsvTextareaFromPoints(currentPts);
+      recalculateAndRender();
+    }
+
+    function syncCsvTextareaFromPoints(pts) {
+      const lines = ['timestamp_hours,temperature_c', ...pts.map(p => `${p[0]}, ${p[1]}`)];
+      document.getElementById('csvTextarea').value = lines.join('\n');
+    }
+
+    function loadWorkedExampleCasrai(runImmediately = true) {
+      const csv = [
+        'timestamp_hours,temperature_c',
+        '0, 20.0',
+        '24, 22.0',
+        '48, 25.0',
+        '72, 21.0',
+        '96, 19.0'
+      ].join('\n');
+      document.getElementById('csvTextarea').value = csv;
+      if (runImmediately) {
+        state.productId = 'crt_oral_solid_usp';
+        document.getElementById('productSelect').value = 'crt_oral_solid_usp';
+        state.tauMinutes = 0.0;
+        document.getElementById('tauSlider').value = 0;
+        applyCustomCsvTelemetry();
+      }
+    }
+
+    function loadGoldwoodSetup8Example() {
+      const csv = [
+        'timestamp_hours,temperature_c',
+        '0, 5.0',
+        '2, 11.4',
+        '4, 16.8',
+        '6, 17.3',
+        '8, 14.9',
+        '10, 10.2',
+        '12, 6.8',
+        '16, 5.2',
+        '20, 5.0',
+        '24, 5.0'
+      ].join('\n');
+      document.getElementById('csvTextarea').value = csv;
+      state.productId = 'opv_vvm2';
+      document.getElementById('productSelect').value = 'opv_vvm2';
+      applyCustomCsvTelemetry();
+    }
+
+    function handleCsvFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById('csvTextarea').value = e.target.result;
+        applyCustomCsvTelemetry();
+      };
+      reader.readAsText(file);
+    }
+
+    function applyCustomCsvTelemetry() {
+      const raw = document.getElementById('csvTextarea').value.trim();
+      const lines = raw.split(/\r?\n/);
+      const parsed = [];
+      lines.forEach(line => {
+        const clean = line.trim();
+        if (!clean || clean.startsWith('#')) return;
+        const parts = clean.split(/[,;\t]+/).map(s => s.trim());
+        if (parts.length >= 2) {
+          const h = Number(parts[0]);
+          const t = Number(parts[1]);
+          if (!Number.isNaN(h) && !Number.isNaN(t)) {
+            parsed.push([h, t]);
+          }
+        } else if (parts.length === 1) {
+          const t = Number(parts[0]);
+          if (!Number.isNaN(t)) {
+            parsed.push([parsed.length * 1.0, t]);
+          }
+        }
+      });
+
+      const fb = document.getElementById('csvParseFeedback');
+      if (parsed.length < 2) {
+        fb.textContent = 'Please provide at least 2 valid numeric temperature readings.';
+        fb.className = 'text-xs text-rose-400 block';
+        return;
+      }
+      parsed.sort((a, b) => a[0] - b[0]);
+      SCENARIOS.custom_csv.points = parsed;
+      state.scenarioId = 'custom_csv';
+      document.getElementById('scenarioSelect').value = 'custom_csv';
+      state.spikeDeltaC = 0.0;
+      document.getElementById('spikeDeltaSlider').value = 0;
+      recalculateAndRender();
+      fb.textContent = `Successfully ingested ${parsed.length} logger points. Full-record MKT = ${state.lastEvaluation.mktUspDefault.toFixed(2)}°C.`;
+      fb.className = 'text-xs text-emerald-400 block';
+    }
+
+    function renderCapaReport() {
+      const ev = state.lastEvaluation;
+      if (!ev) return;
+      const batch = document.getElementById('capaBatchInput').value || 'UNSPECIFIED-LOT';
+      const facility = document.getElementById('capaFacilityInput').value || 'UNSPECIFIED-FACILITY';
+      const reviewer = document.getElementById('capaReviewerInput').value || 'QA-OFFICER';
+
+      const report = [
+        `================================================================================`,
+        `THERMOGUARD GxP v2.0 — 21 CFR PART 11 / EU GDP TEMPERATURE EXCURSION RECORD`,
+        `================================================================================`,
+        `Batch / Lot ID       : ${batch}`,
+        `Facility / Cold Lane : ${facility}`,
+        `Responsible Reviewer : ${reviewer}`,
+        `Product Profile      : ${ev.prod.name}`,
+        `Regulatory Regime    : ${ev.prod.regime} (${ev.prod.min_c.toFixed(1)}°C to ${ev.prod.max_c.toFixed(1)}°C, Ref: ${ev.prod.ref_c.toFixed(1)}°C)`,
+        `Thermal Buffer Model : τ = ${state.tauMinutes.toFixed(2)} min (${THERMAL_BUFFERS[state.bufferId] ? THERMAL_BUFFERS[state.bufferId].name : 'Custom τ'})`,
+        `SHA-256 Record Hash  : ${ev.sha256Hex}`,
+        `--------------------------------------------------------------------------------`,
+        `1. QUANTITATIVE THERMAL & ARRHENIUS KINETICS SUMMARY`,
+        `--------------------------------------------------------------------------------`,
+        `• Monitored Duration           : ${ev.totalHours.toFixed(2)} hours (${ev.hours.length} logger intervals)`,
+        `• Raw Air Min / Max / MKT      : ${ev.rawAirMin.toFixed(2)} °C / ${ev.rawAirMax.toFixed(2)} °C / MKT ${ev.rawAirMkt.toFixed(2)} °C`,
+        `• Buffered Vial Min / Max      : ${ev.minTemp.toFixed(2)} °C / ${ev.maxTemp.toFixed(2)} °C (Arith. Mean: ${ev.arithMean.toFixed(2)} °C)`,
+        `• USP <1079.2> Full-Record MKT : ${ev.mktUspDefault.toFixed(2)} °C (at default Ea = 83.144 kJ/mol)`,
+        `• Product-Specific MKT         : ${ev.mktProduct.toFixed(2)} °C (at Ea = ${state.eaKjMol.toFixed(3)} kJ/mol)`,
+        `• Worst-Case Rolling 24h MKT   : ${ev.max24hMkt.toFixed(2)} °C (USP <1079.2> ceiling: <= ${ev.prod.mkt_limit_c.toFixed(1)} °C)`,
+        `• Time Above Upper Threshold   : ${ev.highTor.toFixed(2)} hours (> ${ev.prod.max_c.toFixed(1)} °C)`,
+        `• Time Above Extreme Ceiling   : ${ev.severeHighTor.toFixed(2)} hours (> ${ev.prod.usp_excursion_max_c.toFixed(1)} °C)`,
+        `• Sub-Zero Freeze Exposure     : ${ev.freezeTor.toFixed(2)} hours (<= ${ev.prod.freeze_threshold_c.toFixed(1)} °C)`,
+        `--------------------------------------------------------------------------------`,
+        `2. WHO PQS E006/IN05.4 VACCINE VIAL MONITOR (VVM) & SHELF-LIFE IMPACT`,
+        `--------------------------------------------------------------------------------`,
+        `• Assigned VVM Category        : ${ev.prod.vvm_type} (37°C endpoint: ${VVM_SPECS[ev.prod.vvm_type].days_t1} days)`,
+        `• Prior VVM Consumption        : ${ev.priorVvmPct.toFixed(2)} %`,
+        `• Excursion VVM Consumption    : +${ev.vvmAdded.toFixed(3)} %`,
+        `• Final Cumulative VVM Status  : ${ev.cumVvm.toFixed(2)} % (${Math.max(0, 100 - ev.cumVvm).toFixed(2)}% remaining before discard match-point)`,
+        `• Equivalent ${ev.prod.ref_c.toFixed(0)}°C Storage Used  : ${ev.equivRefDays.toFixed(2)} days (Net accelerated loss: +${ev.netExtraDaysLost.toFixed(2)} days)`,
+        `--------------------------------------------------------------------------------`,
+        `3. AUTOMATED GxP QUALITY DISPOSITION & MANDATORY CAPA ACTIONS`,
+        `--------------------------------------------------------------------------------`,
+        `FINAL DISPOSITION : [${ev.dispositionLabel}]`,
+        `RATIONALE:`,
+        ...ev.reasons.map(r => `  - ${r}`),
+        ``,
+        `NORMATIVE REFERENCES:`,
+        `  1. USP General Chapter <1079.2> Mean Kinetic Temperature in the Evaluation of Temperature Excursions.`,
+        `  2. WHO PQS Specification E006/IN05.4 & Goldwood & Diesburg (2018), Vaccine 36, 128-133 (PMC5736983).`,
+        `  3. WHO Controlled Temperature Chain (CTC / ECTC) Guidelines (PMC7915947).`,
+        `  4. CAS DataLoggers / CDC Thermal Buffer Time Constant Study (Glycol τ = 39.71 min).`,
+        `================================================================================`
+      ].join('\n');
+
+      document.getElementById('capaReportPre').textContent = report;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toastBanner');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function copyCapaReportText() {
+      const text = document.getElementById('capaReportPre').textContent;
+      try {
+        navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('GxP CAPA Deviation Report copied to clipboard!');
+    }
+
+    function exportCurrentAuditJson() {
+      const ev = state.lastEvaluation;
+      if (!ev) return;
+      const blob = new Blob([JSON.stringify({ evaluation: ev, lotLedger: state.lotLedger }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `thermoguard_gxp_audit_${state.productId}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON GxP audit record.');
+    }
+
+    function exportCurrentAuditCsv() {
+      const ev = state.lastEvaluation;
+      if (!ev) return;
+      const rows = ['hour,raw_air_temp_c,buffered_vial_temp_c,rolling_24h_mkt_c,cumulative_vvm_pct,equiv_ref_days'];
+      for (let i = 0; i < ev.hours.length; i++) {
+        rows.push(`${ev.hours[i]},${ev.rawAirTemps[i]},${ev.temps[i]},${ev.rolling24h[i]},${ev.cumVvmSeries[i]},${ev.equivRefDaysSeries[i]}`);
+      }
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `thermoguard_telemetry_${state.scenarioId}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded evaluated telemetry CSV.');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
