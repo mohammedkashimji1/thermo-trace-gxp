@@ -1,5 +1,9 @@
 # ThermoTrace GxP
 
+[**Open the live demo ↗**](https://mohammedkashimji1.github.io/projects/thermo-trace-gxp/) · [All project demos](https://mohammedkashimji1.github.io/projects/)
+
+Try the door-ajar scenario and change the thermal buffer. The simulation is for education only and cannot determine whether a product is safe to use.
+
 Created by [Mohammed Kashimji](https://github.com/mohammedkashimji1)
 
 ThermoTrace GxP explores how a temperature excursion affects a cold-chain model. It compares readings from an air logger with a simulated vial temperature, then summarizes mean kinetic temperature (MKT) and modeled vaccine vial monitor (VVM) exposure.
